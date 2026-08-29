@@ -1,0 +1,121 @@
+@model List<Employee>
+@{
+    ViewData["Title"] = "Dashboard";
+    var employees = Model ?? new List<Employee>();
+    var totalEmployees = employees.Count;
+    var totalSalary = employees.Sum(e => e.Salary);
+    var avgSalary = totalEmployees > 0 ? totalSalary / totalEmployees : 0;
+    var departmentEntries = employees
+        .GroupBy(e => string.IsNullOrWhiteSpace(e.Department) ? "Unassigned" : e.Department.Trim())
+        .Select(g => new { Department = g.Key, Count = g.Count() })
+        .OrderByDescending(x => x.Count)
+        .ToList();
+    var maxDeptCount = departmentEntries.Count > 0 ? departmentEntries[0].Count : 0;
+    var recentHires = employees.OrderByDescending(e => e.HireDate).Take(5).ToList();
+}
+
+@if (ViewBag.ErrorMessage != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ErrorMessage</div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Dashboard</h1>
+        <a asp-controller="Employees" asp-action="Index" class="btn btn-primary btn-sm">Manage Employees</a>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Total Employees</div>
+                    <div class="fs-3 fw-bold">@totalEmployees</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Departments</div>
+                    <div class="fs-3 fw-bold">@departmentEntries.Count</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Average Salary</div>
+                    <div class="fs-3 fw-bold">@avgSalary.ToString("C0")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Total Payroll</div>
+                    <div class="fs-3 fw-bold">@totalSalary.ToString("C0")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Department breakdown -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white fw-semibold">Employees by Department</div>
+                <div class="card-body">
+                    @if (departmentEntries.Count == 0)
+                    {
+                        <p class="text-muted mb-0">No data yet.</p>
+                    }
+                    else
+                    {
+                        @foreach (var entry in departmentEntries)
+                        {
+                            var pct = maxDeptCount > 0 ? (entry.Count * 100.0 / maxDeptCount) : 0;
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span>@entry.Department</span>
+                                    <span class="text-muted">@entry.Count</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar" role="progressbar" style="width: @pct.ToString("0.##")%;"
+                                         aria-valuenow="@entry.Count" aria-valuemin="0" aria-valuemax="@maxDeptCount"></div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent hires -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white fw-semibold">Most Recent Hires</div>
+                <ul class="list-group list-group-flush">
+                    @if (recentHires.Count == 0)
+                    {
+                        <li class="list-group-item text-muted">No employees yet.</li>
+                    }
+                    else
+                    {
+                        @foreach (var e in recentHires)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold">@e.Name</div>
+                                    <div class="text-muted small">@(string.IsNullOrWhiteSpace(e.Department) ? "Unassigned" : e.Department)</div>
+                                </div>
+                                <span class="text-muted small">@e.HireDate.ToShortDateString()</span>
+                            </li>
+                        }
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+}
